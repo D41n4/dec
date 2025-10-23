@@ -1,0 +1,481 @@
+# Vibed Project - Cursor Rules
+
+## Project Context
+
+This is a Next.js 15 project with the following stack:
+
+- **Framework**: Next.js 15 with App Router
+- **UI Library**: React 19
+- **Language**: TypeScript (strict mode enabled)
+- **Styling**: Tailwind CSS v4
+- **Package Manager**: Yarn (always use `yarn` commands, never `npm`)
+- **Path Alias**: `@/*` maps to `./src/*`
+
+## Component Organization (Fractal Pattern)
+
+### Core Principle: Nested `comps` Folders
+
+Components follow a fractal organization pattern where child components live in `comps` subfolders:
+
+```
+ParentComponent/
+├── ParentComponent.tsx
+└── comps/                    # Children specific to ParentComponent
+    ├── ChildComponent.tsx
+    └── NestedChild/
+        ├── NestedChild.tsx
+        └── comps/            # Continue nesting as needed
+            └── DeepChild.tsx
+```
+
+### When to Use Which Location
+
+1. **Component-specific children**: Place in parent's `comps/` folder
+   - Only used by the parent component
+   - Tightly coupled to parent's logic
+2. **Shared components**: Place in `src/components/`
+   - Used by multiple components from different branches
+   - Generic/reusable across the app
+3. **Feature-specific shared**: Create sensible shared location
+   - Example: `src/components/auth/` for auth-related shared components
+   - Example: `src/components/forms/` for form-related shared components
+
+### Rules
+
+- Each component gets its own folder (not just a `.tsx` file floating around)
+- Component folder name matches component name (PascalCase)
+- Main component file inside has same name: `Button/Button.tsx`
+- Use `index.ts` files to organize exports nicely when components are grouped
+- If a component grows beyond 200 lines, consider breaking it down
+- Child components should live in `comps/` subfolder of their parent
+- Continue nesting `comps` folders fractally as deep as needed
+
+## File Structure Standards
+
+### Directory Layout
+
+```
+src/
+├── app/                      # Next.js App Router
+│   ├── (routes)/            # Route groups
+│   ├── layout.tsx           # Root layout
+│   ├── page.tsx             # Home page
+│   └── globals.css          # Global styles (Tailwind)
+├── components/              # Shared components
+│   └── ComponentName/
+│       ├── ComponentName.tsx
+│       └── comps/           # Component-specific children
+├── utils/                   # Utility functions
+│   └── helpers.ts
+├── types/                   # Shared TypeScript types
+│   └── index.ts
+├── hooks/                   # Custom React hooks
+│   └── useCustomHook.ts
+└── lib/                     # Third-party library configs
+    └── config.ts
+```
+
+### Naming Conventions
+
+- **Components**: PascalCase (`UserProfile.tsx`, `NavigationBar.tsx`)
+- **Utilities**: camelCase (`formatDate.ts`, `apiHelpers.ts`)
+- **Hooks**: camelCase with `use` prefix (`useAuth.ts`, `useLocalStorage.ts`)
+- **Types**: PascalCase (`User.ts`, `ApiResponse.ts`)
+- **Constants**: UPPER_SNAKE_CASE in a `constants.ts` file
+
+### File Size Guidelines
+
+- Components: Keep under ~200 lines. If larger, break into smaller components
+- Utilities: Group related functions, but keep files focused
+- One component per file (no multiple component exports in same file)
+
+## TypeScript Standards
+
+### Strict Typing - No Compromises
+
+```typescript
+// ❌ NEVER do this
+const data: any = fetchData();
+function process(input: any) {}
+
+// ✅ ALWAYS do this
+const data: User = fetchData();
+function process(input: User): ProcessedData {}
+
+// ✅ If type is truly unknown, use proper type guards
+function process(input: unknown): ProcessedData {
+  if (isUser(input)) {
+    return processUser(input);
+  }
+  throw new Error("Invalid input");
+}
+```
+
+### Required TypeScript Practices
+
+1. **Explicit return types** for all functions
+2. **Interface or Type for props** defined above component
+3. **Never use `any`** - use proper types or `unknown` with guards
+4. **Avoid type assertions** unless absolutely necessary (and add comment why)
+5. **Use strict mode** (already enabled in tsconfig.json)
+
+### Component Props Pattern
+
+```typescript
+// Define props interface above component
+interface ButtonProps {
+  variant: "primary" | "secondary" | "ghost";
+  size?: "sm" | "md" | "lg";
+  children: React.ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+}
+
+// Explicit return type - use React.ReactElement (React 19 compatible)
+export function Button({
+  variant,
+  size = "md",
+  children,
+  onClick,
+  disabled,
+}: ButtonProps): React.ReactElement {
+  return (
+    <button onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
+  );
+}
+```
+
+## Import Conventions
+
+### Import Best Practices
+
+- **Use `@/*` path alias** for all imports from `src/`
+- **Relative imports** only for files in same directory or `comps` subfolder
+- **Named exports** preferred over default exports (except pages/layouts required by Next.js)
+- **Use `index.ts`** to organize exports when components are grouped in folders
+- **Group related imports** with blank lines between groups
+
+```typescript
+// ✅ Good - using path alias with index.ts
+import { Button } from "@/components/Button";
+
+// ❌ Avoid - long relative paths
+import { Button } from "../../../components/Button";
+
+// ✅ Good - relative for nearby files (imports from index.ts in comps/)
+import { NavItem } from "./comps";
+
+// ✅ Good - multiple exports from one folder via index.ts
+import { ProfileActions, ActivityFeed } from "./comps";
+```
+
+### Using index.ts for Organized Exports
+
+When you have multiple components in a folder (like `comps/`), use `index.ts` to organize exports:
+
+```typescript
+// src/components/UserProfile/comps/index.ts
+export { ProfileActions } from "./ProfileActions/ProfileActions";
+export { ActivityFeed } from "./ActivityFeed/ActivityFeed";
+export { UserAvatar } from "./UserAvatar/UserAvatar";
+```
+
+This allows clean imports:
+
+```typescript
+// Instead of multiple import lines
+import { ProfileActions } from "./comps/ProfileActions/ProfileActions";
+import { ActivityFeed } from "./comps/ActivityFeed/ActivityFeed";
+
+// ✅ Clean single import via index.ts
+import { ProfileActions, ActivityFeed } from "./comps";
+```
+
+## Component Writing Standards
+
+### Functional Components with TypeScript
+
+```typescript
+// Props interface first
+interface UserCardProps {
+  user: User;
+  onEdit?: (userId: string) => void;
+  className?: string;
+}
+
+// Component with explicit return type - use React.ReactElement (React 19 compatible)
+export function UserCard({
+  user,
+  onEdit,
+  className,
+}: UserCardProps): React.ReactElement {
+  const [isEditing, setIsEditing] = useState(false);
+
+  // Handler functions
+  const handleEdit = (): void => {
+    setIsEditing(true);
+    onEdit?.(user.id);
+  };
+
+  return (
+    <div className={cn("user-card", className)}>
+      <h3>{user.name}</h3>
+      <button onClick={handleEdit}>Edit</button>
+    </div>
+  );
+}
+```
+
+### Component Structure
+
+1. **Props interface** (with JSDoc if complex)
+2. **Component declaration**
+3. **Hooks** (useState, useEffect, custom hooks)
+4. **Handler functions**
+5. **Render helpers** (if needed)
+6. **Return statement** (JSX)
+
+### Best Practices
+
+- Keep components focused on single responsibility
+- Extract complex logic into custom hooks
+- Use meaningful variable names (no `data`, `temp`, `x`)
+- Add comments for non-obvious logic or complex algorithms
+- Prefer composition over complex conditionals
+
+## Styling Standards
+
+### Tailwind CSS Approach
+
+- **Inline classes** using Tailwind utilities
+- **Mobile-first** responsive design (`sm:`, `md:`, `lg:` breakpoints)
+- **Use CSS variables** for theming (defined in `globals.css`)
+- **Group related classes** for readability
+
+```typescript
+// ✅ Good - organized, readable
+<div className="
+  flex items-center gap-4
+  px-4 py-2
+  bg-white dark:bg-gray-900
+  rounded-lg shadow-sm
+  hover:shadow-md transition-shadow
+">
+  {children}
+</div>
+
+// ✅ Use cn() for conditional classes
+<button className={cn(
+  'px-4 py-2 rounded-lg font-medium',
+  variant === 'primary' && 'bg-blue-600 text-white',
+  variant === 'secondary' && 'bg-gray-200 text-gray-900',
+  disabled && 'opacity-50 cursor-not-allowed'
+)}>
+```
+
+### Custom Styles
+
+- Place global styles in `src/app/globals.css`
+- Use Tailwind's `@apply` sparingly (prefer inline utilities)
+- Define CSS variables in `:root` for theme colors
+
+## Code Quality Rules
+
+### Linting and Formatting
+
+- **ESLint must pass** - fix all errors before committing
+- **No console.logs** in production code (use proper logging)
+- **Remove unused imports** and variables
+- **No commented-out code** - use git history instead
+
+### Comments and Documentation
+
+```typescript
+// ✅ Add comments for complex logic
+// Calculate weighted average based on user activity score
+// Formula: (totalPoints * activityMultiplier) / daysSinceJoined
+const weightedAverage =
+  (user.totalPoints * getActivityMultiplier(user)) / user.daysSinceJoined;
+
+// ✅ JSDoc for complex interfaces
+/**
+ * Represents a user's subscription details
+ * @property tier - Subscription tier (free, pro, enterprise)
+ * @property expiresAt - ISO string of expiration date
+ */
+interface Subscription {
+  tier: "free" | "pro" | "enterprise";
+  expiresAt: string;
+}
+```
+
+### When to Add Comments
+
+- Complex algorithms or business logic
+- Non-obvious workarounds or fixes
+- Performance optimizations
+- External API integrations
+- Tricky TypeScript types
+
+### When NOT to Add Comments
+
+- Self-explanatory code
+- Obvious variable names
+- Standard React patterns
+
+## Example Component Structure
+
+Here's a complete example following all rules:
+
+```typescript
+// src/components/UserProfile/UserProfile.tsx
+import { useState } from "react";
+import Image from "next/image";
+
+import { cn } from "@/utils/cn";
+import { formatDate } from "@/utils/helpers";
+import type { User } from "@/types";
+
+import { ProfileActions } from "./comps/ProfileActions";
+import { ActivityFeed } from "./comps/ActivityFeed";
+
+interface UserProfileProps {
+  user: User;
+  onUpdate?: (user: User) => void;
+}
+
+export function UserProfile({
+  user,
+  onUpdate,
+}: UserProfileProps): React.ReactElement {
+  const [isEditing, setIsEditing] = useState(false);
+
+  const handleSave = (updatedUser: User): void => {
+    setIsEditing(false);
+    onUpdate?.(updatedUser);
+  };
+
+  return (
+    <div className="user-profile flex flex-col gap-6 p-6 bg-white rounded-lg shadow-sm">
+      {/* Profile Header */}
+      <div className="flex items-center gap-4">
+        <Image
+          src={user.avatar}
+          alt={user.name}
+          width={64}
+          height={64}
+          className="rounded-full"
+        />
+        <div>
+          <h2 className="text-2xl font-bold">{user.name}</h2>
+          <p className="text-gray-600">Joined {formatDate(user.joinedAt)}</p>
+        </div>
+      </div>
+
+      {/* Profile Actions - component-specific child */}
+      <ProfileActions
+        isEditing={isEditing}
+        onEdit={() => setIsEditing(true)}
+        onSave={handleSave}
+      />
+
+      {/* Activity Feed - component-specific child */}
+      <ActivityFeed userId={user.id} />
+    </div>
+  );
+}
+```
+
+## Additional Project-Specific Rules
+
+### Yarn Commands
+
+Always use `yarn` for package management:
+
+```bash
+yarn install          # Install dependencies
+yarn add <package>    # Add a new package
+yarn add -D <package> # Add a dev dependency
+yarn remove <package> # Remove a package
+yarn dev             # Start development server
+yarn build           # Build for production
+yarn lint            # Run ESLint
+```
+
+**Important**: Never use `npm install` or `npm add`. Always use `yarn` commands for installing packages.
+
+### Git Case Sensitivity
+
+- Git is configured with `core.ignorecase false` for case-sensitive file matching
+- Always use exact casing for file imports
+- MacOS is case-insensitive but Linux (Vercel) is case-sensitive
+
+### Performance Considerations
+
+- Use Next.js `Image` component for images
+- Implement proper loading states
+- Use React 19 features appropriately
+- Lazy load heavy components when possible
+
+## Common Patterns to Avoid
+
+### ❌ Don't
+
+```typescript
+// Multiple components in one file
+export function Button() {}
+export function Input() {}
+
+// Using 'any' type
+const data: any = response.json();
+
+// Long relative imports
+import { X } from "../../../components/X";
+
+// Floating component files (not in folders)
+// components/Button.tsx  ❌
+
+// Large monolithic components (500+ lines)
+```
+
+### ✅ Do
+
+```typescript
+// One component per file in its own folder
+// components/Button/Button.tsx
+
+// Direct imports with path alias (via index.ts)
+import { Button } from "@/components/Button";
+
+// Proper typing
+const data: ApiResponse = response.json();
+
+// Nested comps structure with index.ts for clean exports
+// Button/comps/Icon.tsx for Button-specific Icon
+// Button/comps/index.ts to export { Icon } from './Icon/Icon'
+```
+
+## Summary Checklist
+
+When creating or modifying code, ensure:
+
+- [ ] TypeScript strict mode with no `any` types
+- [ ] Components in folders with matching names
+- [ ] Child components in `comps/` subfolder
+- [ ] Imports organized and using `@/*` alias
+- [ ] Components under 200 lines
+- [ ] Explicit return types on functions
+- [ ] Props interface defined above component
+- [ ] Tailwind classes for styling
+- [ ] Comments on complex/tricky code
+- [ ] ESLint passes with no errors
+- [ ] Using yarn (not npm)
+- [ ] Use index.ts files to organize exports in component folders
+- [ ] Follow clean code principles
+- [ ] Follow DRY principles
+
+---
+
+Remember: These rules exist to make the codebase consistent, maintainable, and easy to navigate for developers of all skill levels. When in doubt, favor simplicity and clarity over cleverness.
